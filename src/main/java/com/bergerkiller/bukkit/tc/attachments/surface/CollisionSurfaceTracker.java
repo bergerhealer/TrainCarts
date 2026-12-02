@@ -24,10 +24,16 @@ import com.bergerkiller.bukkit.tc.attachments.api.AttachmentManager;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer.MovementController.OrientationMode;
 import com.bergerkiller.bukkit.tc.attachments.control.CartAttachmentPlatform;
+import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartMember;
 import com.bergerkiller.bukkit.tc.controller.components.AttachmentControllerMember;
 import com.bergerkiller.bukkit.tc.controller.player.network.PlayerPacketListener;
 import com.bergerkiller.bukkit.tc.controller.player.pmc.PlayerMovementController;
+import com.bergerkiller.bukkit.tc.events.surface.GroupSurfacePlayerAddEvent;
+import com.bergerkiller.bukkit.tc.events.surface.GroupSurfacePlayerRemoveEvent;
+import com.bergerkiller.bukkit.tc.events.surface.MemberSurfacePlayerAddEvent;
+import com.bergerkiller.bukkit.tc.events.surface.MemberSurfacePlayerRemoveEvent;
+import com.bergerkiller.bukkit.tc.events.surface.PlayerSurfaceChangeEvent;
 import com.bergerkiller.generated.net.minecraft.network.protocol.game.ClientboundPlayerPositionPacketHandle;
 import com.bergerkiller.generated.net.minecraft.network.protocol.game.ServerboundMovePlayerPacketHandle;
 import com.bergerkiller.generated.net.minecraft.server.level.ServerPlayerHandle;
@@ -423,15 +429,41 @@ public class CollisionSurfaceTracker {
 
         Player player = viewer.getPlayer();
         MinecartMember<?> previousMember = getOwningMember(previous);
+        MinecartMember<?> newMember = getOwningMember(normalizedSurface);
+        MinecartGroup previousGroup = (previousMember == null) ? null : previousMember.getGroup();
+        MinecartGroup newGroup = (newMember == null) ? null : newMember.getGroup();
+
         if (previousMember != null) {
             previousMember.getSurfaces().clearIfMatches(player, previous);
         }
 
         this.activeSurface = normalizedSurface;
 
-        MinecartMember<?> newMember = getOwningMember(normalizedSurface);
         if (newMember != null) {
             newMember.getSurfaces().set(player, normalizedSurface);
+        }
+
+        // Important: all tracker state updates are done before any event is fired,
+        // so listeners querying getSurfaces()/getActiveSurface() observe the new state.
+        CommonUtil.callEvent(new PlayerSurfaceChangeEvent(player, previous, normalizedSurface));
+
+        if (previousMember != newMember) {
+            if (previousMember != null) {
+                CommonUtil.callEvent(new MemberSurfacePlayerRemoveEvent(previousMember, player, previous));
+            }
+            if (newMember != null) {
+                CommonUtil.callEvent(new MemberSurfacePlayerAddEvent(newMember, player, normalizedSurface));
+            }
+        }
+
+        // Player can switch between carts inside the same train: do not fire remove/add for group then
+        if (previousGroup != newGroup) {
+            if (previousGroup != null) {
+                CommonUtil.callEvent(new GroupSurfacePlayerRemoveEvent(previousGroup, player, previous));
+            }
+            if (newGroup != null) {
+                CommonUtil.callEvent(new GroupSurfacePlayerAddEvent(newGroup, player, normalizedSurface));
+            }
         }
     }
 
@@ -447,7 +479,8 @@ public class CollisionSurfaceTracker {
 
         AttachmentManager manager = attachment.getManager();
         if (manager instanceof AttachmentControllerMember) {
-            return ((AttachmentControllerMember) manager).getMember();
+            MinecartMember<?> member = ((AttachmentControllerMember) manager).getMember();
+            return member.isUnloaded() ? null : member;
         } else {
             return null;
         }
