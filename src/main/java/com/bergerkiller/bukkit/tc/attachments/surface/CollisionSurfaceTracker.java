@@ -19,6 +19,7 @@ import com.bergerkiller.bukkit.common.wrappers.BlockData;
 import com.bergerkiller.bukkit.common.wrappers.RelativeFlags;
 import com.bergerkiller.bukkit.tc.TrainCarts;
 import com.bergerkiller.bukkit.tc.Util;
+import com.bergerkiller.bukkit.tc.attachments.api.Attachment;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer.MovementController.OrientationMode;
 import com.bergerkiller.bukkit.tc.attachments.control.CartAttachmentPlatform;
@@ -1746,6 +1747,7 @@ public class CollisionSurfaceTracker {
      */
     private class CollisionSurfaceImpl implements CollisionSurface {
         private int updateCounter = 0;
+        private Attachment owningAttachment = null;
         private String debugName = null;
         private CollisionSurfaceMaterial material = CollisionSurfaceMaterial.DEFAULT;
         private CartAttachmentPlatform.Color shulkerColor = CartAttachmentPlatform.Color.DEFAULT;
@@ -1911,6 +1913,16 @@ public class CollisionSurfaceTracker {
             this.shape.setPosition(shape.getPosition());
             this.shape.setOrientation(shape.getOrientation());
             this.shape.setSize(shape.getSize());
+        }
+
+        @Override
+        public Attachment getOwningAttachment() {
+            return this.owningAttachment;
+        }
+
+        @Override
+        public void setOwningAttachment(Attachment attachment) {
+            this.owningAttachment = attachment;
         }
 
         private void savePrevShape() {

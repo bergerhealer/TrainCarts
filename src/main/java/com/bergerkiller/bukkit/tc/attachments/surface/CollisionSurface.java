@@ -1,6 +1,7 @@
 package com.bergerkiller.bukkit.tc.attachments.surface;
 
 import com.bergerkiller.bukkit.common.math.OrientedBoundingBox;
+import com.bergerkiller.bukkit.tc.attachments.api.Attachment;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer;
 import com.bergerkiller.bukkit.tc.attachments.control.CartAttachmentPlatform;
 
@@ -74,6 +75,15 @@ public interface CollisionSurface {
 
         @Override
         public void setShape(OrientedBoundingBox surface) {
+        }
+
+        @Override
+        public Attachment getOwningAttachment() {
+            return null;
+        }
+
+        @Override
+        public void setOwningAttachment(Attachment attachment) {
         }
 
         @Override
@@ -196,6 +206,23 @@ public interface CollisionSurface {
      * @param shape New surface shape
      */
     void setShape(OrientedBoundingBox shape);
+
+    /**
+     * Gets the attachment that owns this surface. This is the attachment that created this surface, and is responsible for updating it.
+     * Is null when this surface is not owned by any attachment (created externally, not using a platform attachment for example).
+     * If non-null an the attachment is a Cart Attachment, this automatically tracks what train/carts a player is standing on.
+     *
+     * @return Owning Attachment, or null if not owned by any attachment
+     */
+    Attachment getOwningAttachment();
+
+    /**
+     * Sets the attachment that owns this surface. This is the attachment that created this surface, and is responsible for updating it.
+     * If non-null an the attachment is a Cart Attachment, this automatically tracks what train/carts a player is standing on.
+     *
+     * @param attachment Owning Attachment, or null if not owned by any attachment
+     */
+    void setOwningAttachment(Attachment attachment);
 
     /**
      * Removes this surface. If any shape has been added before it will be removed

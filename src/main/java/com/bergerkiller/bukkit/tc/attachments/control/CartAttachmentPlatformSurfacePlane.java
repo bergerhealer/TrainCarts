@@ -82,6 +82,7 @@ public class CartAttachmentPlatformSurfacePlane extends CartAttachmentPlatform {
         } else {
             surface.surface.setDebugName(null);
         }
+        surface.surface.setOwningAttachment(this);
         surface.surface.setSimulated(platformMode.isSimulated());
         surface.surface.setUseShulkerGrid(platformMode.isSpawningShulkerGrid());
         surface.surface.setViewLock(viewLock);
