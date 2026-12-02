@@ -13,24 +13,20 @@ public class StatementPassenger extends Statement {
 
     @Override
     public boolean match(String text) {
-        return text.startsWith("passenger") || text.startsWith("player");
+        return text.startsWith("passenger") || text.startsWith("playerpassenger");
     }
 
     @Override
     public boolean handle(MinecartMember<?> member, String text, SignActionEvent event) {
-        return text.toLowerCase().startsWith("player") ? member.getEntity().hasPlayerPassenger() : member.getEntity().hasPassenger();
+        return Util.evaluate(getCount(member, isPlayerMode(text)), text);
     }
 
     @Override
     public boolean handle(MinecartGroup group, String text, SignActionEvent event) {
         int count = 0;
-        boolean playermode = text.toLowerCase().startsWith("player");
+        boolean playerMode = isPlayerMode(text);
         for (MinecartMember<?> member : group) {
-            if (playermode) {
-                count += member.getEntity().getPlayerPassengers().size();
-            } else {
-                count += member.getEntity().getPassengers().size();
-            }
+            count += getCount(member, playerMode);
         }
         return Util.evaluate(count, text);
     }
@@ -59,7 +55,19 @@ public class StatementPassenger extends Statement {
     @Override
     public int priority() {
         // Make sure it is matched after other statements, because otherwise
-        // it starts matching all statements that start with 'player'.
+        // it starts matching all statements that start with 'passenger'.
         return -1;
+    }
+
+    private static boolean isPlayerMode(String text) {
+        return text.startsWith("playerpassenger");
+    }
+
+    private static int getCount(MinecartMember<?> member, boolean playerMode) {
+        int count = playerMode ? member.getEntity().getPlayerPassengers().size() : member.getEntity().getPassengers().size();
+        if (playerMode) {
+            count += member.getSurfaces().getPlayers().size();
+        }
+        return count;
     }
 }

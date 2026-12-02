@@ -26,6 +26,7 @@ public abstract class Statement {
         register(new StatementName());
         register(new StatementEmpty());
         register(new StatementOnPlatform());
+        register(new StatementSeatedPassenger());
         register(new StatementPassenger());
         register(new StatementOwners());
         register(new StatementTrainItems());
