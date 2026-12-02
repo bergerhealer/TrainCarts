@@ -67,6 +67,8 @@ public class StatementPassenger extends Statement {
         int count = playerMode ? member.getEntity().getPlayerPassengers().size() : member.getEntity().getPassengers().size();
         if (playerMode) {
             count += member.getSurfaces().getPlayers().size();
+        } else {
+            count += member.getSurfaces().getEntities().size();
         }
         return count;
     }

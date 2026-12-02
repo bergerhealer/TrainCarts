@@ -12,21 +12,34 @@ public class StatementOnPlatform extends Statement {
 
     @Override
     public boolean match(String text) {
-        return text.startsWith("onplatform");
+        return text.startsWith("onplatform") || text.startsWith("playeronplatform");
     }
 
     @Override
     public boolean handle(MinecartMember<?> member, String text, SignActionEvent event) {
-        return Util.evaluate(member.getSurfaces().getPlayers().size(), text);
+        return Util.evaluate(getCount(member, isPlayerMode(text)), text);
     }
 
     @Override
     public boolean handle(MinecartGroup group, String text, SignActionEvent event) {
-        return Util.evaluate(group.getSurfaces().getPlayers().size(), text);
+        int count = 0;
+        boolean playerMode = isPlayerMode(text);
+        for (MinecartMember<?> member : group) {
+            count += getCount(member, playerMode);
+        }
+        return Util.evaluate(count, text);
     }
 
     @Override
     public boolean matchArray(String text) {
         return false;
+    }
+
+    private static boolean isPlayerMode(String text) {
+        return text.startsWith("playeronplatform");
+    }
+
+    private static int getCount(MinecartMember<?> member, boolean playerMode) {
+        return playerMode ? member.getSurfaces().getPlayers().size() : member.getSurfaces().getEntities().size();
     }
 }
