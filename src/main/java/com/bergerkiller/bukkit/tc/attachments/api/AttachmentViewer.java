@@ -663,6 +663,21 @@ public interface AttachmentViewer extends TrainCarts.Provider {
     }
 
     /**
+     * Gets the active collision surface this player is currently (or last) standing on.
+     * Returns null if no collision surface is active for this player.
+     *
+     * @return Active collision surface, or null if none
+     */
+    default CollisionSurface getActiveSurface() {
+        TrainCarts plugin = getTrainCarts();
+        if (plugin.isEnabled() && isConnected()) {
+            return plugin.getAttachmentViewer(getPlayer()).getActiveSurface();
+        } else {
+            return null;
+        }
+    }
+
+    /**
      * Iterates all stationary collision surfaces using a range of absolute block coordinates
      * that intersect them. These surfaces are created when {@link #createCollisionSurface()} is called
      * but the surface does not move. These spawn actual surfaces the player can walk on. Use this method

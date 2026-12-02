@@ -20,9 +20,12 @@ import com.bergerkiller.bukkit.common.wrappers.RelativeFlags;
 import com.bergerkiller.bukkit.tc.TrainCarts;
 import com.bergerkiller.bukkit.tc.Util;
 import com.bergerkiller.bukkit.tc.attachments.api.Attachment;
+import com.bergerkiller.bukkit.tc.attachments.api.AttachmentManager;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer.MovementController.OrientationMode;
 import com.bergerkiller.bukkit.tc.attachments.control.CartAttachmentPlatform;
+import com.bergerkiller.bukkit.tc.controller.MinecartMember;
+import com.bergerkiller.bukkit.tc.controller.components.AttachmentControllerMember;
 import com.bergerkiller.bukkit.tc.controller.player.network.PlayerPacketListener;
 import com.bergerkiller.bukkit.tc.controller.player.pmc.PlayerMovementController;
 import com.bergerkiller.generated.net.minecraft.network.protocol.game.ClientboundPlayerPositionPacketHandle;
@@ -108,6 +111,7 @@ public class CollisionSurfaceTracker {
     private final AtomicReference<MovingSurfacePacketState> movingSurfacePacketState =
             new AtomicReference<>(MovingSurfacePacketState.reset());
     private final CollisionSurfaceLogger collisionSurfaceLogger;
+    private CollisionSurface activeSurface = null;
 
     // Shared solver instance for this tracker class. Initialized with a logger that
     // routes messages to the plugin logger. Set disabled when not testing.
@@ -208,6 +212,7 @@ public class CollisionSurfaceTracker {
             if (simulatedPlayer != null) {
                 stopSimulatedPlayer(null, false);
             }
+            updateActiveSurface(null);
             disableMovingSurfacePacketMonitor();
             return;
         }
@@ -223,6 +228,7 @@ public class CollisionSurfaceTracker {
             }
             if (started) {
                 surfaces.forEach(CollisionSurfaceImpl::savePrevShape);
+                updateActiveSurface(position);
                 disableMovingSurfacePacketMonitor();
                 return;
             }
@@ -237,7 +243,7 @@ public class CollisionSurfaceTracker {
         shulkerCache.update(viewer, playerPusher);
 
         // If the surface the player was walking on turned into shulkers, exit simulation mode immediately
-        if (simulatedPlayer != null && simulatedPlayer.lastSurface != null && !simulatedPlayer.lastSurface.isSimulated()) {
+        if (simulatedPlayer != null && activeSurface != null && !activeSurface.isSimulated()) {
             stopSimulatedPlayer(simulatedPlayer.position);
         }
 
@@ -246,9 +252,11 @@ public class CollisionSurfaceTracker {
         if (simulatedPlayer != null) {
             if (SNEAKING_DISABLES_SURFACE_COLLISIONS && viewer.getPlayer().isSneaking()) {
                 stopSimulatedPlayer(viewer.getPlayer().getLocation().toVector());
+                updateActiveSurface(viewer.getPlayer().getLocation().toVector());
                 return;
             }
             updateSimulatedPlayer(transitions, new PlayerBoundsState(bboxTo));
+            updateActiveSurface(viewer.getPlayer().getLocation().toVector());
             disableMovingSurfacePacketMonitor();
             return;
         }
@@ -328,6 +336,7 @@ public class CollisionSurfaceTracker {
         // Legacy active-surface / shulker switching code removed: movement is handled by the
         // simulated-player logic and the collision solver. We simply track the player's
         // actual position for purposes such as shulker spawning.
+        updateActiveSurface(position);
     }
 
     private void updateMovingSurfacePacketMonitor(Vector playerPosition) {
@@ -364,6 +373,88 @@ public class CollisionSurfaceTracker {
             movingSurfacePacketMonitor.getListener().reset();
             movingSurfacePacketMonitor.disable();
         }
+    }
+
+    private void updateActiveSurface(Vector playerPosition) {
+        Player player = viewer.getPlayer();
+        CollisionSurface newActiveSurface = null;
+        if (playerPosition != null && player.getVehicle() == null) {
+            SimulatedPlayer simulated = this.simulatedPlayer;
+            if (simulated != null) {
+                if (!simulated.flying) {
+                    newActiveSurface = this.activeSurface;
+                }
+            } else if (!player.isFlying()) {
+                newActiveSurface = floorTiles.getWalkingOnSurface(
+                        playerPosition.getX(),
+                        playerPosition.getY(),
+                        playerPosition.getZ()
+                );
+            }
+        }
+
+        if (newActiveSurface != null) {
+            setActiveSurface(newActiveSurface);
+            return;
+        }
+
+        CollisionSurface previous = this.activeSurface;
+        if (previous != null && previous.isShulkerGrid() && player.isFlying()) {
+            setActiveSurface(null);
+            return;
+        }
+
+        if (player.getVehicle() != null || player.getGameMode() == GameMode.SPECTATOR) {
+            setActiveSurface(null);
+            return;
+        }
+
+        if (player.isOnGround()) {
+            setActiveSurface(null);
+        }
+    }
+
+    private void setActiveSurface(CollisionSurface surface) {
+        CollisionSurface normalizedSurface = (surface == CollisionSurface.DISABLED) ? null : surface;
+        CollisionSurface previous = this.activeSurface;
+        if (previous == normalizedSurface) {
+            return;
+        }
+
+        Player player = viewer.getPlayer();
+        MinecartMember<?> previousMember = getOwningMember(previous);
+        if (previousMember != null) {
+            previousMember.getSurfaces().clearIfMatches(player, previous);
+        }
+
+        this.activeSurface = normalizedSurface;
+
+        MinecartMember<?> newMember = getOwningMember(normalizedSurface);
+        if (newMember != null) {
+            newMember.getSurfaces().set(player, normalizedSurface);
+        }
+    }
+
+    private static MinecartMember<?> getOwningMember(CollisionSurface surface) {
+        if (surface == null) {
+            return null;
+        }
+
+        Attachment attachment = surface.getOwningAttachment();
+        if (attachment == null) {
+            return null;
+        }
+
+        AttachmentManager manager = attachment.getManager();
+        if (manager instanceof AttachmentControllerMember) {
+            return ((AttachmentControllerMember) manager).getMember();
+        } else {
+            return null;
+        }
+    }
+
+    public CollisionSurface getActiveSurface() {
+        return this.activeSurface;
     }
 
     private final class MovingSurfacePacketMonitor implements PacketListener {
@@ -439,9 +530,10 @@ public class CollisionSurfaceTracker {
                 lastPosition.clone(),
                 position.clone(),
                 initialVelocity,
-                surface,
+                this::getActiveSurface,
                 false
         );
+        setActiveSurface(surface);
         simulatedPlayer.viewLockNeedsReset = surface != null && surface.viewLock;
         InitialSimulationCollisionContext collisionContext = new InitialSimulationCollisionContext(simulatedPlayer);
         collisionContext.configure(position.getY(), simulatedPlayer.flying, simulatedPlayer.velocity.getY());
@@ -621,7 +713,7 @@ public class CollisionSurfaceTracker {
         Vector nextPosition = currentPosition.clone();
         Vector entityPush = computeNearbyEntityPush(simulatedPlayer, actualBounds);
         Vector surfaceCarryVelocity = new Vector(); // carry velocity of the surface the player is on; zero when not on a surface
-        CollisionSurfaceImpl currentSurface = toSurfaceImpl(simulatedPlayer.lastSurface);
+        CollisionSurfaceImpl currentSurface = toSurfaceImpl(activeSurface);
         OBBSurfaceTransition<CollisionSurfaceImpl> activeTransition = null; // transition for the surface the player is standing on (null if flying/no surface)
         AttachmentViewer.Input input = simulatedPlayer.pmc.getInput();
 
@@ -821,7 +913,7 @@ public class CollisionSurfaceTracker {
             simulatedPlayer.fallDistance = 0.0f;
             viewer.getPlayer().setFallDistance(0.0f);
             simulatedPlayer.position = nextPosition;
-            CollisionSurfaceImpl landedSurface = toSurfaceImpl(simulatedPlayer.lastSurface);
+            CollisionSurfaceImpl landedSurface = toSurfaceImpl(activeSurface);
             if (landedSurface != null && fallDistance > 0.0 && HAS_BLOCK_DATA_FALL_ON) {
                 runSimulatedFallOn(simulatedPlayer, landedSurface.getMaterial(), fallDistance);
                 if (this.simulatedPlayer != simulatedPlayer || simulatedPlayer.pmc.hasStopped()) {
@@ -842,7 +934,7 @@ public class CollisionSurfaceTracker {
             if (HAS_RESET_FLYING_KICK_COUNTER) {
                 resetFlyingKickCounter(viewer.getPlayer());
             }
-            CollisionSurfaceImpl steppedOnSurface = toSurfaceImpl(simulatedPlayer.lastSurface);
+            CollisionSurfaceImpl steppedOnSurface = toSurfaceImpl(activeSurface);
             if (steppedOnSurface == null) {
                 stepSoundTracker.noStep();
             } else if (stepSoundTracker.step(nextPosition) && !simulatedPlayer.isSneaking()) {
@@ -1264,7 +1356,7 @@ public class CollisionSurfaceTracker {
         final Vector currentPosition;
         final Vector baseNextPosition;
         final Vector baseVelocity;
-        final CollisionSurface baseLastSurface;
+        final CollisionSurface baseActiveSurface;
         final boolean baseFlying;
         final boolean baseViewLockNeedsReset;
         final CollidedSolidFaceSet collidedSolidBlockFaces = new CollidedSolidFaceSet();
@@ -1291,7 +1383,7 @@ public class CollisionSurfaceTracker {
             this.currentPosition = currentPosition;
             this.baseNextPosition = nextPosition.clone();
             this.baseVelocity = simulatedPlayer.velocity.clone();
-            this.baseLastSurface = simulatedPlayer.lastSurface;
+            this.baseActiveSurface = activeSurface;
             this.baseFlying = simulatedPlayer.flying;
             this.baseViewLockNeedsReset = simulatedPlayer.viewLockNeedsReset;
             this.nextPositionAfterPass = this.baseNextPosition.clone();
@@ -1301,7 +1393,7 @@ public class CollisionSurfaceTracker {
             final int attempt = ++attemptCounter;
             Vector nextPosition = baseNextPosition.clone();
             simulatedPlayer.velocity = baseVelocity.clone();
-            simulatedPlayer.lastSurface = baseLastSurface;
+            setActiveSurface(baseActiveSurface);
             simulatedPlayer.flying = baseFlying;
             simulatedPlayer.viewLockNeedsReset = baseViewLockNeedsReset;
             collisionSurfaceLogger.debugDefer(() -> "pass#" + attempt
@@ -1380,10 +1472,10 @@ public class CollisionSurfaceTracker {
                 boolean wasFlying = simulatedPlayer.flying;
                 if (collisionSurface != null && isFloorLikeLanding(solution)) {
                     CollisionSurfaceImpl landedSurface = collisionSurface;
-                    boolean surfaceChanged = simulatedPlayer.lastSurface != solution.lastSurface;
+                    boolean surfaceChanged = activeSurface != solution.lastSurface;
                     collisionSurfaceLogger.debugDefer(() -> "pass#" + attempt + " landing on real surface surfaceChanged=" + surfaceChanged
                             + " flyingBefore=" + wasFlying);
-                    simulatedPlayer.lastSurface = solution.lastSurface;
+                    setActiveSurface(solution.lastSurface);
                     simulatedPlayer.flying = false;
                     simulatedPlayer.velocity.setX(0.0);
                     simulatedPlayer.velocity.setY(0.0);
@@ -1409,7 +1501,7 @@ public class CollisionSurfaceTracker {
             simulatedPlayer.applyDrag();
             simulatedPlayer.applyMinimumSpeed();
 
-            CollisionSurfaceImpl currentSurface = toSurfaceImpl(simulatedPlayer.lastSurface);
+            CollisionSurfaceImpl currentSurface = toSurfaceImpl(activeSurface);
             OrientationMode orientationMode = getViewLockOrientationMode(currentSurface, simulatedPlayer);
             Quaternion orientation = getViewLockOrientation(currentSurface);
             // The last pass must be accepted as-is, otherwise nothing is ever synced

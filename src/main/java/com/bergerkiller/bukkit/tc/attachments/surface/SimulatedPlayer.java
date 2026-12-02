@@ -4,6 +4,8 @@ import com.bergerkiller.bukkit.common.utils.MathUtil;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer;
 import org.bukkit.util.Vector;
 
+import java.util.function.Supplier;
+
 /**
  * Stores the state of a player that is simulated while walking on a collision surface.
  * This is a data holder only for now.
@@ -25,7 +27,7 @@ class SimulatedPlayer {
     public Vector position;
     /** Velocity of the player relative to the surface or air. Does not include velocity of the surface itself. */
     public Vector velocity;
-    public CollisionSurface lastSurface;
+    private final Supplier<CollisionSurface> activeSurfaceSupplier;
     public boolean flying;
     public float fallDistance;
     public boolean lastJumpInput;
@@ -36,7 +38,7 @@ class SimulatedPlayer {
     public boolean viewLockNeedsReset;
 
     public SimulatedPlayer(AttachmentViewer viewer, Vector position) {
-        this(viewer, viewer.controlMovement(), position, position.clone(), new Vector(), CollisionSurface.DISABLED, false);
+        this(viewer, viewer.controlMovement(), position, position.clone(), new Vector(), () -> null, false);
     }
 
     public SimulatedPlayer(
@@ -45,7 +47,7 @@ class SimulatedPlayer {
             Vector lastPosition,
             Vector position,
             Vector velocity,
-            CollisionSurface lastSurface,
+            Supplier<CollisionSurface> activeSurfaceSupplier,
             boolean flying
     ) {
         this.viewer = viewer;
@@ -53,7 +55,7 @@ class SimulatedPlayer {
         this.lastPosition = lastPosition;
         this.position = position;
         this.velocity = velocity;
-        this.lastSurface = lastSurface;
+        this.activeSurfaceSupplier = activeSurfaceSupplier;
         this.flying = flying;
         this.lastJumpInput = false;
         this.viewLockNeedsReset = false;
@@ -100,7 +102,7 @@ class SimulatedPlayer {
     }
 
     private CollisionSurfaceMaterial getGroundSurfaceMaterial() {
-        CollisionSurface surface = this.lastSurface;
+        CollisionSurface surface = this.activeSurfaceSupplier.get();
         if (surface == null) {
             return CollisionSurfaceMaterial.DEFAULT;
         }

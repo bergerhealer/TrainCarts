@@ -35,6 +35,7 @@ import com.bergerkiller.bukkit.tc.controller.components.RailState;
 import com.bergerkiller.bukkit.tc.controller.components.RailTracker.TrackedRail;
 import com.bergerkiller.bukkit.tc.controller.components.RailTracker.TrackedRailWalker;
 import com.bergerkiller.bukkit.tc.controller.components.RailTrackerGroup;
+import com.bergerkiller.bukkit.tc.controller.components.SurfaceTrackerGroup;
 import com.bergerkiller.bukkit.tc.controller.type.MinecartMemberChest;
 import com.bergerkiller.bukkit.tc.controller.type.MinecartMemberFurnace;
 import com.bergerkiller.bukkit.tc.controller.status.TrainStatus;
@@ -96,6 +97,7 @@ public class MinecartGroup extends MinecartGroupStore implements IPropertiesHold
     private final ObstacleTracker obstacleTracker = new ObstacleTracker(this);
     private final AttachmentControllerGroup attachmentController = new AttachmentControllerGroup(this);
     private final PerformanceTrackerGroup performanceTracker = new PerformanceTrackerGroup();
+    private final SurfaceTrackerGroup surfaceTracker = new SurfaceTrackerGroup(this);
     private TrainProperties prop = null;
     private boolean breakPhysics = false;
     private int teleportImmunityTick = 0;
@@ -342,6 +344,15 @@ public class MinecartGroup extends MinecartGroupStore implements IPropertiesHold
     }
 
     /**
+     * Gets the Surface Tracker that keeps track of what surfaces players are on for this train.
+     *
+     * @return surface tracker
+     */
+    public SurfaceTrackerGroup getSurfaces() {
+        return surfaceTracker;
+    }
+
+    /**
      * Creates the information summary displayed when players hover over an item in the train
      * list command.
      *
@@ -571,6 +582,7 @@ public class MinecartGroup extends MinecartGroupStore implements IPropertiesHold
     private void onCompositionChanged() {
         this.chunkAreaValid = false;
         this.attachmentController.notifyGroupCompositionChanged();
+        this.surfaceTracker.invalidate();
     }
 
     // Called before addMember to fire the MemberAddEvent

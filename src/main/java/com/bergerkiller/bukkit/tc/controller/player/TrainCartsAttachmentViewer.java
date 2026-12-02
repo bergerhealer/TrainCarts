@@ -208,6 +208,12 @@ public final class TrainCartsAttachmentViewer implements AttachmentViewer {
     }
 
     @Override
+    public CollisionSurface getActiveSurface() {
+        CollisionSurfaceTracker collisionSurfaceTracker = this.collisionSurfaceTracker;
+        return collisionSurfaceTracker == null ? null : collisionSurfaceTracker.getActiveSurface();
+    }
+
+    @Override
     public void forAllStationaryCollisionElements(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Consumer<StationaryCollisionElement> action) {
         CollisionSurfaceTracker collisionSurfaceTracker = this.collisionSurfaceTracker;
         if (collisionSurfaceTracker != null) {

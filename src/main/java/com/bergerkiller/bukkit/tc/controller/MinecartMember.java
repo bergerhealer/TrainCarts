@@ -79,6 +79,7 @@ import com.bergerkiller.bukkit.tc.controller.components.RailTrackerMember;
 import com.bergerkiller.bukkit.tc.controller.components.SignTracker;
 import com.bergerkiller.bukkit.tc.controller.components.SignTrackerMember;
 import com.bergerkiller.bukkit.tc.controller.components.SoundLoop;
+import com.bergerkiller.bukkit.tc.controller.components.SurfaceTrackerMember;
 import com.bergerkiller.bukkit.tc.controller.components.WheelTrackerMember;
 import com.bergerkiller.bukkit.tc.exception.GroupUnloadedException;
 import com.bergerkiller.bukkit.tc.exception.MemberMissingException;
@@ -115,6 +116,7 @@ public abstract class MinecartMember<T extends CommonMinecart<?>> extends Entity
     private final ActionTrackerMember actionTracker;
     private final RailTrackerMember railTrackerMember;
     private final WheelTrackerMember wheelTracker;
+    private final SurfaceTrackerMember surfaceTracker;
     private final AttachmentControllerMember attachmentController;
     private final ToggledState railActivated = new ToggledState(false);
     public boolean vertToSlope = false;
@@ -165,6 +167,7 @@ public abstract class MinecartMember<T extends CommonMinecart<?>> extends Entity
         this.actionTracker = new ActionTrackerMember(this);
         this.railTrackerMember = new RailTrackerMember(this);
         this.wheelTracker = new WheelTrackerMember(this);
+        this.surfaceTracker = new SurfaceTrackerMember(this);
         this.attachmentController = new AttachmentControllerMember(this);
 
         // Persistent data attributes that are available for all Minecart types
@@ -551,6 +554,15 @@ public abstract class MinecartMember<T extends CommonMinecart<?>> extends Entity
 
     public WheelTrackerMember getWheels() {
         return wheelTracker;
+    }
+
+    /**
+     * Gets the Surface Tracker that keeps track of what surfaces players are on for this cart.
+     *
+     * @return surface tracker
+     */
+    public SurfaceTrackerMember getSurfaces() {
+        return surfaceTracker;
     }
 
     /**

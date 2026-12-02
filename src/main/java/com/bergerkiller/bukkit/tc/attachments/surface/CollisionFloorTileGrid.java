@@ -45,11 +45,25 @@ class CollisionFloorTileGrid {
      * @return CollisionSurfaceMaterial, or null if there is no surface here
      */
     public CollisionSurfaceMaterial getWalkingOn(double x, double y, double z) {
+        CollisionSurface surface = getWalkingOnSurface(x, y, z);
+        return surface == null ? null : surface.getMaterial();
+    }
+
+    /**
+     * Gets the floor surface that sits at the player position x/y/z specified. Returns
+     * null if there is no floor here (or the surface is (jumping) above it).
+     *
+     * @param x Foot x-coordinate
+     * @param y Foot y-coordinate
+     * @param z Foot z-coordinate
+     * @return CollisionSurface, or null if there is no surface here
+     */
+    public CollisionSurface getWalkingOnSurface(double x, double y, double z) {
         int center_tile_x = MathUtil.floor(x);
         int center_tile_z = MathUtil.floor(z);
         TileColumn column = columns.get(MathUtil.longHashToLong(center_tile_x, center_tile_z));
         if (column != null && column.isWalkingOn(x, y, z)) {
-            return column.shapes.getSurfaceMaterial();
+            return column.shapes.getSurface();
         }
 
         int min_x = MathUtil.floor(x - PLAYER_HALF_WIDTH);
@@ -64,7 +78,7 @@ class CollisionFloorTileGrid {
 
                 column = columns.get(MathUtil.longHashToLong(tile_x, tile_z));
                 if (column != null && column.isWalkingOn(x, y, z)) {
-                    return column.shapes.getSurfaceMaterial();
+                    return column.shapes.getSurface();
                 }
             }
         }
@@ -336,6 +350,11 @@ class CollisionFloorTileGrid {
             }
 
             @Override
+            public CollisionSurface getSurface() {
+                return null;
+            }
+
+            @Override
             public CollisionSurfaceMaterial getSurfaceMaterial() {
                 return CollisionSurfaceMaterial.AIR;
             }
@@ -369,6 +388,13 @@ class CollisionFloorTileGrid {
          * @return top merged CollisionFloorTileShape
          */
         CollisionFloorTileShape getShape();
+
+        /**
+         * Gets the top-most surface active for this column.
+         *
+         * @return top-most CollisionSurface
+         */
+        CollisionSurface getSurface();
 
         /**
          * Gets the surface material the floor is made of
@@ -429,6 +455,11 @@ class CollisionFloorTileGrid {
         @Override
         public CollisionFloorTileShape getShape() {
             return shape;
+        }
+
+        @Override
+        public CollisionSurface getSurface() {
+            return surface;
         }
 
         @Override
@@ -506,6 +537,12 @@ class CollisionFloorTileGrid {
                 this.combinedShape = combinedShape;
             }
             return combinedShape;
+        }
+
+        @Override
+        public CollisionSurface getSurface() {
+            getShape();
+            return slots.isEmpty() ? null : slots.get(0).surface;
         }
 
         @Override
