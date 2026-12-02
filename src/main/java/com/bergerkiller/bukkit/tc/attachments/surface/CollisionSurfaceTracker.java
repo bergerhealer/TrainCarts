@@ -443,6 +443,24 @@ public class CollisionSurfaceTracker {
             newMember.getSurfaces().set(player, normalizedSurface);
         }
 
+        if (previousMember != newMember) {
+            if (previousMember != null) {
+                previousMember.onPropertiesChanged();
+            }
+            if (newMember != null) {
+                newMember.onPropertiesChanged();
+            }
+        }
+
+        if (previousGroup != newGroup) {
+            if (previousGroup != null) {
+                previousGroup.onPropertiesChanged();
+            }
+            if (newGroup != null) {
+                newGroup.onPropertiesChanged();
+            }
+        }
+
         // Important: all tracker state updates are done before any event is fired,
         // so listeners querying getSurfaces()/getActiveSurface() observe the new state.
         CommonUtil.callEvent(new PlayerSurfaceChangeEvent(player, previous, normalizedSurface));
