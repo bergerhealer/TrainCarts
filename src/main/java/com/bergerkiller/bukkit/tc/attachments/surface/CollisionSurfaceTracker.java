@@ -20,13 +20,11 @@ import com.bergerkiller.bukkit.common.wrappers.RelativeFlags;
 import com.bergerkiller.bukkit.tc.TrainCarts;
 import com.bergerkiller.bukkit.tc.Util;
 import com.bergerkiller.bukkit.tc.attachments.api.Attachment;
-import com.bergerkiller.bukkit.tc.attachments.api.AttachmentManager;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer.MovementController.OrientationMode;
 import com.bergerkiller.bukkit.tc.attachments.control.CartAttachmentPlatform;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartMember;
-import com.bergerkiller.bukkit.tc.controller.components.AttachmentControllerMember;
 import com.bergerkiller.bukkit.tc.controller.player.network.PlayerPacketListener;
 import com.bergerkiller.bukkit.tc.controller.player.pmc.PlayerMovementController;
 import com.bergerkiller.bukkit.tc.events.surface.GroupSurfacePlayerAddEvent;
@@ -468,22 +466,7 @@ public class CollisionSurfaceTracker {
     }
 
     private static MinecartMember<?> getOwningMember(CollisionSurface surface) {
-        if (surface == null) {
-            return null;
-        }
-
-        Attachment attachment = surface.getOwningAttachment();
-        if (attachment == null) {
-            return null;
-        }
-
-        AttachmentManager manager = attachment.getManager();
-        if (manager instanceof AttachmentControllerMember) {
-            MinecartMember<?> member = ((AttachmentControllerMember) manager).getMember();
-            return member.isUnloaded() ? null : member;
-        } else {
-            return null;
-        }
+        return surface == null ? null : surface.getOwningMember();
     }
 
     public CollisionSurface getActiveSurface() {

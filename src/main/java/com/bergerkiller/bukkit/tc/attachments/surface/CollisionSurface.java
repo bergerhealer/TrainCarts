@@ -2,8 +2,12 @@ package com.bergerkiller.bukkit.tc.attachments.surface;
 
 import com.bergerkiller.bukkit.common.math.OrientedBoundingBox;
 import com.bergerkiller.bukkit.tc.attachments.api.Attachment;
+import com.bergerkiller.bukkit.tc.attachments.api.AttachmentManager;
 import com.bergerkiller.bukkit.tc.attachments.api.AttachmentViewer;
 import com.bergerkiller.bukkit.tc.attachments.control.CartAttachmentPlatform;
+import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
+import com.bergerkiller.bukkit.tc.controller.MinecartMember;
+import com.bergerkiller.bukkit.tc.controller.components.AttachmentControllerMember;
 
 /**
  * A single collision surface. When first created the surface is cleared.
@@ -84,6 +88,16 @@ public interface CollisionSurface {
 
         @Override
         public void setOwningAttachment(Attachment attachment) {
+        }
+
+        @Override
+        public MinecartMember<?> getOwningMember() {
+            return null;
+        }
+
+        @Override
+        public MinecartGroup getOwningGroup() {
+            return null;
         }
 
         @Override
@@ -223,6 +237,38 @@ public interface CollisionSurface {
      * @param attachment Owning Attachment, or null if not owned by any attachment
      */
     void setOwningAttachment(Attachment attachment);
+
+    /**
+     * Gets the cart member that owns this surface through the owning attachment manager.
+     * Returns null if this surface is not owned by a cart attachment or if that member is unloaded.
+     *
+     * @return owning cart member, or null if not owned by a loaded member
+     */
+    default MinecartMember<?> getOwningMember() {
+        Attachment attachment = getOwningAttachment();
+        if (attachment == null) {
+            return null;
+        }
+
+        AttachmentManager manager = attachment.getManager();
+        if (manager instanceof AttachmentControllerMember) {
+            MinecartMember<?> member = ((AttachmentControllerMember) manager).getMember();
+            return member.isUnloaded() ? null : member;
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * Gets the train group that owns this surface through the owning member.
+     * Returns null if this surface is not owned by a cart attachment or if that member is unloaded.
+     *
+     * @return owning train group, or null if not owned by a loaded member
+     */
+    default MinecartGroup getOwningGroup() {
+        MinecartMember<?> member = getOwningMember();
+        return (member == null) ? null : member.getGroup();
+    }
 
     /**
      * Removes this surface. If any shape has been added before it will be removed

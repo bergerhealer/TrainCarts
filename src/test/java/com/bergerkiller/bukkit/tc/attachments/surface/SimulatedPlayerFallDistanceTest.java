@@ -9,7 +9,7 @@ public class SimulatedPlayerFallDistanceTest {
     @Test
     public void accumulatesOnlyAirborneDescentAndResetsOnSupportOrWater() {
         SimulatedPlayer player = new SimulatedPlayer(null, null, new Vector(), new Vector(),
-                new Vector(), CollisionSurface.DISABLED, true);
+                new Vector(), () -> CollisionSurface.DISABLED, true);
         player.updateFallDistance(10.0, 9.0, false);
         player.updateFallDistance(9.0, 9.5, false);
         player.updateFallDistance(9.5, 7.5, false);
