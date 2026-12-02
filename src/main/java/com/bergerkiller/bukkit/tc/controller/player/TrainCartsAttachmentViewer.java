@@ -334,6 +334,16 @@ public final class TrainCartsAttachmentViewer implements AttachmentViewer {
         }
     }
 
+    void onRemoved() {
+        CollisionSurfaceTracker collisionSurfaceTracker = this.collisionSurfaceTracker;
+        if (collisionSurfaceTracker != null) {
+            collisionSurfaceTracker.onViewerRemoved();
+        }
+        stopViewRotationTracking();
+        stopTrackedSpectatedFakePlayers();
+        stopControllingMovement();
+    }
+
     void stopViewRotationTracking() {
         synchronized (viewRotationTrackingLock) {
             if (activeViewRotationTracker != null) {

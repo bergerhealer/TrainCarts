@@ -403,7 +403,7 @@ public class CollisionSurfaceTracker {
         }
 
         CollisionSurface previous = this.activeSurface;
-        if (previous != null && previous.isShulkerGrid() && player.isFlying()) {
+        if (previous != null && previous.isShulkerGrid() && player.getAllowFlight() && player.isFlying()) {
             setActiveSurface(null);
             return;
         }
@@ -413,6 +413,8 @@ public class CollisionSurfaceTracker {
             return;
         }
 
+        // Keep the previous active surface while airborne (jump/fall), so we only switch
+        // when we positively detect a new landed surface or grounded non-surface state.
         if (player.isOnGround()) {
             setActiveSurface(null);
         }
@@ -471,6 +473,19 @@ public class CollisionSurfaceTracker {
 
     public CollisionSurface getActiveSurface() {
         return this.activeSurface;
+    }
+
+    /**
+     * Called when the viewer is removed/disposed, such as when a player logs off.
+     * Clears active surface tracking state first so surface change/remove events are fired
+     * before this tracker state is discarded.
+     */
+    public void onViewerRemoved() {
+        setActiveSurface(null);
+        disableMovingSurfacePacketMonitor();
+        if (simulatedPlayer != null) {
+            stopSimulatedPlayer(null, false);
+        }
     }
 
     private final class MovingSurfacePacketMonitor implements PacketListener {

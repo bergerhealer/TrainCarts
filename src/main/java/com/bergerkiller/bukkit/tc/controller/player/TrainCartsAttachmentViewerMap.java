@@ -81,9 +81,7 @@ public class TrainCartsAttachmentViewerMap implements LibraryComponent {
     public synchronized void remove(Player player) {
         TrainCartsAttachmentViewer viewer = viewers.remove(player);
         if (viewer != null) {
-            viewer.stopViewRotationTracking();
-            viewer.stopTrackedSpectatedFakePlayers();
-            viewer.stopControllingMovement();
+            viewer.onRemoved();
             final PacketQueue packetQueue = viewer.getPacketQueue();
             queuesList.remove(packetQueue);
             packetQueue.abort();
