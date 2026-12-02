@@ -27,11 +27,11 @@ import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartMember;
 import com.bergerkiller.bukkit.tc.controller.player.network.PlayerPacketListener;
 import com.bergerkiller.bukkit.tc.controller.player.pmc.PlayerMovementController;
-import com.bergerkiller.bukkit.tc.events.surface.GroupSurfacePlayerAddEvent;
-import com.bergerkiller.bukkit.tc.events.surface.GroupSurfacePlayerRemoveEvent;
-import com.bergerkiller.bukkit.tc.events.surface.MemberSurfacePlayerAddEvent;
-import com.bergerkiller.bukkit.tc.events.surface.MemberSurfacePlayerRemoveEvent;
-import com.bergerkiller.bukkit.tc.events.surface.PlayerSurfaceChangeEvent;
+import com.bergerkiller.bukkit.tc.events.surface.EntitySurfaceChangeEvent;
+import com.bergerkiller.bukkit.tc.events.surface.GroupSurfaceEntityAddEvent;
+import com.bergerkiller.bukkit.tc.events.surface.GroupSurfaceEntityRemoveEvent;
+import com.bergerkiller.bukkit.tc.events.surface.MemberSurfaceEntityAddEvent;
+import com.bergerkiller.bukkit.tc.events.surface.MemberSurfaceEntityRemoveEvent;
 import com.bergerkiller.generated.net.minecraft.network.protocol.game.ClientboundPlayerPositionPacketHandle;
 import com.bergerkiller.generated.net.minecraft.network.protocol.game.ServerboundMovePlayerPacketHandle;
 import com.bergerkiller.generated.net.minecraft.server.level.ServerPlayerHandle;
@@ -463,24 +463,24 @@ public class CollisionSurfaceTracker {
 
         // Important: all tracker state updates are done before any event is fired,
         // so listeners querying getSurfaces()/getActiveSurface() observe the new state.
-        CommonUtil.callEvent(new PlayerSurfaceChangeEvent(player, previous, normalizedSurface));
+        CommonUtil.callEvent(new EntitySurfaceChangeEvent(player, previous, normalizedSurface));
 
         if (previousMember != newMember) {
             if (previousMember != null) {
-                CommonUtil.callEvent(new MemberSurfacePlayerRemoveEvent(previousMember, player, previous));
+                CommonUtil.callEvent(new MemberSurfaceEntityRemoveEvent(previousMember, player, previous));
             }
             if (newMember != null) {
-                CommonUtil.callEvent(new MemberSurfacePlayerAddEvent(newMember, player, normalizedSurface));
+                CommonUtil.callEvent(new MemberSurfaceEntityAddEvent(newMember, player, normalizedSurface));
             }
         }
 
         // Player can switch between carts inside the same train: do not fire remove/add for group then
         if (previousGroup != newGroup) {
             if (previousGroup != null) {
-                CommonUtil.callEvent(new GroupSurfacePlayerRemoveEvent(previousGroup, player, previous));
+                CommonUtil.callEvent(new GroupSurfaceEntityRemoveEvent(previousGroup, player, previous));
             }
             if (newGroup != null) {
-                CommonUtil.callEvent(new GroupSurfacePlayerAddEvent(newGroup, player, normalizedSurface));
+                CommonUtil.callEvent(new GroupSurfaceEntityAddEvent(newGroup, player, normalizedSurface));
             }
         }
     }

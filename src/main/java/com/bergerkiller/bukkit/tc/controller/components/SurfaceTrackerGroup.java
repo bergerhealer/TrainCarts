@@ -3,13 +3,14 @@ package com.bergerkiller.bukkit.tc.controller.components;
 import com.bergerkiller.bukkit.tc.attachments.surface.CollisionSurface;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.controller.MinecartMember;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
 import java.util.Map;
 
 /**
- * Tracks what collision surface players are currently/last on for an entire train.
+ * Tracks what collision surface entities are currently/last on for an entire train.
  * Data is lazily recomputed from all member trackers.
  */
 public class SurfaceTrackerGroup extends SurfaceTracker {
@@ -38,21 +39,27 @@ public class SurfaceTrackerGroup extends SurfaceTracker {
     }
 
     @Override
-    public Map<Player, CollisionSurface> asMap() {
+    public Map<Entity, CollisionSurface> asMap() {
         this.recalculateIfDirty();
         return super.asMap();
     }
 
     @Override
-    public CollisionSurface get(Player player) {
+    public CollisionSurface get(Entity entity) {
         this.recalculateIfDirty();
-        return super.get(player);
+        return super.get(entity);
     }
 
     @Override
     public boolean isEmpty() {
         this.recalculateIfDirty();
         return super.isEmpty();
+    }
+
+    @Override
+    public Collection<Entity> getEntities() {
+        this.recalculateIfDirty();
+        return super.getEntities();
     }
 
     @Override

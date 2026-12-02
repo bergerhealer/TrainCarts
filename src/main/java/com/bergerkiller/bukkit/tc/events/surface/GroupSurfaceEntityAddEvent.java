@@ -3,27 +3,28 @@ package com.bergerkiller.bukkit.tc.events.surface;
 import com.bergerkiller.bukkit.tc.attachments.surface.CollisionSurface;
 import com.bergerkiller.bukkit.tc.controller.MinecartGroup;
 import com.bergerkiller.bukkit.tc.events.GroupEvent;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 
 /**
- * Fired when a player stops standing on a train collision surface.
+ * Fired when an entity starts standing on a train collision surface.
  */
-public class GroupSurfacePlayerRemoveEvent extends GroupEvent {
+public class GroupSurfaceEntityAddEvent extends GroupEvent {
     private static final HandlerList handlers = new HandlerList();
-    private final Player player;
+    private final Entity entity;
     private final CollisionSurface surface;
 
     /**
-     * Initializes a new group surface player remove event.
+     * Initializes a new group surface player add event.
      *
-     * @param group Group whose surface the player stopped standing on
-     * @param player Player involved
-     * @param surface Surface the player stopped standing on
+     * @param group Group whose surface the entity started standing on
+     * @param entity Entity involved
+     * @param surface Surface the entity started standing on
      */
-    public GroupSurfacePlayerRemoveEvent(MinecartGroup group, Player player, CollisionSurface surface) {
+    public GroupSurfaceEntityAddEvent(MinecartGroup group, Entity entity, CollisionSurface surface) {
         super(group);
-        this.player = player;
+        this.entity = entity;
         this.surface = surface;
     }
 
@@ -32,16 +33,25 @@ public class GroupSurfacePlayerRemoveEvent extends GroupEvent {
     }
 
     /**
-     * Gets the player that stopped standing on the group's surface.
+     * Gets the entity that started standing on the group's surface.
      *
-     * @return player
+     * @return entity
      */
-    public Player getPlayer() {
-        return player;
+    public Entity getEntity() {
+        return entity;
     }
 
     /**
-     * Gets the surface the player stopped standing on.
+     * Gets the entity as a player when it is one.
+     *
+     * @return player, or null if not a player
+     */
+    public Player getPlayer() {
+        return (entity instanceof Player) ? (Player) entity : null;
+    }
+
+    /**
+     * Gets the surface the player started standing on.
      *
      * @return collision surface
      */
