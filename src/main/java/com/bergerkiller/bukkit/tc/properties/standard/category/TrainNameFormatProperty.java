@@ -165,7 +165,16 @@ public final class TrainNameFormatProperty implements ITrainProperty<TrainNameFo
 
         // Besides storing in the configuration, also rename the train
         // Only actually rename if the format used is different
-        if (!value.matches(properties.getTrainName())) {
+        // If no # was used, then the desire is to name trains that name exactly,
+        // so always rename in that case, even if the name is the same as before.
+        //
+        // The main intention of the optional number thing, is that when users
+        // name their train my#train, it automatically assigns and increments
+        // the train. But skips if the train name is already my1train, my2train, etc.
+        // A very niche use case, so better to be explicit.
+        boolean trainNameChanged = (!value.hasOptionalNumber() && properties.getTrainName().equals(value.toString()))
+                || !value.matches(properties.getTrainName());
+        if (trainNameChanged) {
             properties.setTrainName(value.search(TrainPropertiesStore::isUseableName));
         }
     }
